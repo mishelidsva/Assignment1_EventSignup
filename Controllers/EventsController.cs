@@ -1,64 +1,68 @@
-﻿using Assignment1_EventSignup.Data;  
-using Assignment1_EventSignup.Models; 
-using Assignment1_EventSignup.Services;  
-using Assignment1_EventSignup.ViewModels;  
-using Microsoft.AspNetCore.Mvc;  
-using Microsoft.EntityFrameworkCore;  
+﻿using Assignment1_EventSignup.Data;
+using Assignment1_EventSignup.Models;
+using Assignment1_EventSignup.Services;
+using Assignment1_EventSignup.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Assignment1_EventSignup.Controllers
 {
-    [Route("events")]  
+    [Authorize]
+    [Route("events")]
     public class EventsController : Controller
     {
-        private readonly EventManagerContext _context;  // Database context
-        private readonly BlobService _blobService;  // Service for file upload
+        private readonly EventManagerContext _context;
+        private readonly BlobService _blobService;
 
-        
         public EventsController(EventManagerContext context, BlobService blobService)
         {
             _context = context;
             _blobService = blobService;
         }
 
-        [HttpGet("")]  // GET: /events
+        [AllowAnonymous]
+        [HttpGet("")]
         public async Task<IActionResult> Index()
         {
-            var events = await _context.Events.ToListAsync();  // Get all events
-            return View(events);  // Pass to view
+            var events = await _context.Events.ToListAsync();
+            return View(events);
         }
 
-        [HttpGet("details/{id:int}")]  // GET: /events/details/1
+        [AllowAnonymous]
+        [HttpGet("details/{id:int}")]
         public async Task<IActionResult> Details(int id)
         {
             var ev = await _context.Events
-                .Include(e => e.Attendees)  // Load attendees also
+                .Include(e => e.Attendees)
                 .FirstOrDefaultAsync(e => e.Id == id);
 
-            if (ev == null) return NotFound();  // If event not found
+            if (ev == null) return NotFound();
 
-            return View(ev);  // Send event to view
+            return View(ev);
         }
 
-        [HttpGet("create")]  // GET: create page
+        [Authorize(Roles = "Organizer")]
+        [HttpGet("create")]
         public IActionResult Create()
         {
             return View(new EventCreateEditViewModel
             {
-                Date = DateTime.Now  // Default date
+                Date = DateTime.Now
             });
         }
 
-        [HttpPost("create")]  // POST: create event
-        [ValidateAntiForgeryToken]  // Security token
+        [Authorize(Roles = "Organizer")]
+        [HttpPost("create")]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(EventCreateEditViewModel model)
         {
             if (!ModelState.IsValid)
-                return View(model);  // Return if validation fails
+                return View(model);
 
-            // Upload image using Blob service
             string? bannerUrl = await _blobService.UploadFileAsync(model.BannerImage);
 
-            // Create Event object
             var ev = new Event
             {
                 Title = model.Title,
@@ -68,19 +72,19 @@ namespace Assignment1_EventSignup.Controllers
                 BannerUrl = bannerUrl ?? ""
             };
 
-            _context.Events.Add(ev);  // Add to DB
-            await _context.SaveChangesAsync();  // Save changes
+            _context.Events.Add(ev);
+            await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));  // Redirect to list
+            return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet("edit/{id:int}")]  // GET: edit page
+        [Authorize(Roles = "Organizer")]
+        [HttpGet("edit/{id:int}")]
         public async Task<IActionResult> Edit(int id)
         {
             var ev = await _context.Events.FindAsync(id);
             if (ev == null) return NotFound();
 
-            // Map Event to ViewModel
             var vm = new EventCreateEditViewModel
             {
                 Id = ev.Id,
@@ -94,7 +98,8 @@ namespace Assignment1_EventSignup.Controllers
             return View(vm);
         }
 
-        [HttpPost("edit/{id:int}")]  // POST: update event
+        [Authorize(Roles = "Organizer")]
+        [HttpPost("edit/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(int id, EventCreateEditViewModel model)
         {
@@ -107,13 +112,11 @@ namespace Assignment1_EventSignup.Controllers
             var ev = await _context.Events.FindAsync(id);
             if (ev == null) return NotFound();
 
-            // Update fields
             ev.Title = model.Title;
             ev.Description = model.Description;
             ev.Date = model.Date;
             ev.Location = model.Location;
 
-            // If new image uploaded
             if (model.BannerImage != null)
             {
                 var bannerUrl = await _blobService.UploadFileAsync(model.BannerImage);
@@ -123,11 +126,12 @@ namespace Assignment1_EventSignup.Controllers
                 }
             }
 
-            await _context.SaveChangesAsync();  // Save updates
+            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet("delete/{id:int}")]  // GET: confirm delete
+        [Authorize(Roles = "Organizer")]
+        [HttpGet("delete/{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
             var ev = await _context.Events.FirstOrDefaultAsync(e => e.Id == id);
@@ -136,24 +140,25 @@ namespace Assignment1_EventSignup.Controllers
             return View(ev);
         }
 
-        [HttpPost("delete/{id:int}")]  // POST: delete event
+        [Authorize(Roles = "Organizer")]
+        [HttpPost("delete/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
             var ev = await _context.Events
-                .Include(e => e.Attendees)  // Include attendees
+                .Include(e => e.Attendees)
                 .FirstOrDefaultAsync(e => e.Id == id);
 
             if (ev == null) return NotFound();
 
-            _context.Attendees.RemoveRange(ev.Attendees);  // Delete related attendees
-            _context.Events.Remove(ev);  // Delete event
+            _context.Attendees.RemoveRange(ev.Attendees);
+            _context.Events.Remove(ev);
 
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        [HttpGet("{eventId:int}/attendees")]  // GET attendees list
+        [HttpGet("{eventId:int}/attendees")]
         public async Task<IActionResult> Attendees(int eventId)
         {
             var ev = await _context.Events
@@ -165,18 +170,20 @@ namespace Assignment1_EventSignup.Controllers
             return View(ev);
         }
 
-        [HttpGet("{eventId:int}/attendees/create")]  // GET create attendee
+        [Authorize(Roles = "Organizer")]
+        [HttpGet("{eventId:int}/attendees/create")]
         public async Task<IActionResult> CreateAttendee(int eventId)
         {
             var ev = await _context.Events.FindAsync(eventId);
             if (ev == null) return NotFound();
 
-            ViewBag.EventId = ev.Id;  // Pass eventId to view
-            ViewBag.EventTitle = ev.Title;  // Pass title
+            ViewBag.EventId = ev.Id;
+            ViewBag.EventTitle = ev.Title;
             return View(new Attendee());
         }
 
-        [HttpPost("{eventId:int}/attendees/create")]  // POST create attendee
+        [Authorize(Roles = "Organizer")]
+        [HttpPost("{eventId:int}/attendees/create")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CreateAttendee(int eventId, Attendee attendee)
         {
@@ -190,8 +197,8 @@ namespace Assignment1_EventSignup.Controllers
                 return View(attendee);
             }
 
-            attendee.Id = Guid.NewGuid().ToString();  // Generate unique Id
-            attendee.EventId = eventId;  // Link to event
+            attendee.Id = Guid.NewGuid().ToString();
+            attendee.EventId = eventId;
 
             _context.Attendees.Add(attendee);
             await _context.SaveChangesAsync();
@@ -199,7 +206,8 @@ namespace Assignment1_EventSignup.Controllers
             return RedirectToAction(nameof(Attendees), new { eventId });
         }
 
-        [HttpGet("{eventId:int}/attendees/edit/{id}")]  // GET edit attendee
+        [Authorize(Roles = "Organizer")]
+        [HttpGet("{eventId:int}/attendees/edit/{id}")]
         public async Task<IActionResult> EditAttendee(int eventId, string id)
         {
             var attendee = await _context.Attendees
@@ -211,7 +219,8 @@ namespace Assignment1_EventSignup.Controllers
             return View(attendee);
         }
 
-        [HttpPost("{eventId:int}/attendees/edit/{id}")]  // POST update attendee
+        [Authorize(Roles = "Organizer")]
+        [HttpPost("{eventId:int}/attendees/edit/{id}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> EditAttendee(int eventId, string id, Attendee model)
         {
@@ -229,15 +238,16 @@ namespace Assignment1_EventSignup.Controllers
                 return View(model);
             }
 
-            attendee.Name = model.Name;  // Update name
-            attendee.Email = model.Email;  // Update email
+            attendee.Name = model.Name;
+            attendee.Email = model.Email;
 
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Attendees), new { eventId });
         }
 
-        [HttpGet("{eventId:int}/attendees/delete/{id}")]  // GET delete attendee
+        [Authorize(Roles = "Organizer")]
+        [HttpGet("{eventId:int}/attendees/delete/{id}")]
         public async Task<IActionResult> DeleteAttendee(int eventId, string id)
         {
             var attendee = await _context.Attendees
@@ -249,7 +259,8 @@ namespace Assignment1_EventSignup.Controllers
             return View(attendee);
         }
 
-        [HttpPost("{eventId:int}/attendees/delete/{id}")]  // POST delete attendee
+        [Authorize(Roles = "Organizer")]
+        [HttpPost("{eventId:int}/attendees/delete/{id}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteAttendeeConfirmed(int eventId, string id)
         {
@@ -258,10 +269,48 @@ namespace Assignment1_EventSignup.Controllers
 
             if (attendee == null) return NotFound();
 
-            _context.Attendees.Remove(attendee);  // Remove attendee
+            _context.Attendees.Remove(attendee);
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Attendees), new { eventId });
+        }
+        [Authorize(Roles = "Attendee")]
+        [HttpGet("register/{id:int}")]
+        public async Task<IActionResult> Register(int id)
+        {
+            var ev = await _context.Events
+                .Include(e => e.Attendees)
+                .FirstOrDefaultAsync(e => e.Id == id);
+
+            if (ev == null)
+                return NotFound();
+
+            var userEmail = User.Identity?.Name;
+
+            if (string.IsNullOrEmpty(userEmail))
+                return Challenge();
+
+            var alreadyRegistered = ev.Attendees.Any(a => a.Email == userEmail);
+            if (alreadyRegistered)
+            {
+                TempData["Message"] = "You are already registered for this event.";
+                return RedirectToAction(nameof(Details), new { id });
+            }
+
+            var attendee = new Attendee
+            {
+                Id = Guid.NewGuid().ToString(),
+                Name = userEmail,
+                Email = userEmail,
+                EventId = id
+            };
+
+            _context.Attendees.Add(attendee);
+            await _context.SaveChangesAsync();
+
+            TempData["Message"] = "You have successfully registered for this event.";
+
+            return RedirectToAction(nameof(Details), new { id });
         }
     }
 }

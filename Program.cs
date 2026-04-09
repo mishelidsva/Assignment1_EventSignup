@@ -1,5 +1,6 @@
 using Assignment1_EventSignup.Data;
 using Assignment1_EventSignup.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace Assignment1_EventSignup
@@ -14,6 +15,13 @@ namespace Assignment1_EventSignup
 
             builder.Services.AddDbContext<EventManagerContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("EventManagerContext")));
+
+            builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+            {
+                options.SignIn.RequireConfirmedAccount = false;
+            })
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<EventManagerContext>();
 
             builder.Services.AddScoped<BlobService>();
 
@@ -34,11 +42,15 @@ namespace Assignment1_EventSignup
             app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseRouting();
+
+            app.UseAuthentication();
             app.UseAuthorization();
 
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}");
+
+            app.MapRazorPages();
 
             app.Run();
         }

@@ -1,20 +1,18 @@
-﻿using Assignment1_EventSignup.Models;  // Imports Event and Attendee models
-using Microsoft.EntityFrameworkCore;  // EF Core functionality
+﻿using Assignment1_EventSignup.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 
 namespace Assignment1_EventSignup.Data
 {
-    public class EventManagerContext : DbContext  // DbContext class for database operations
+    public class EventManagerContext : IdentityDbContext<IdentityUser>
     {
-        // Constructor that passes options (like connection string) to base DbContext
         public EventManagerContext(DbContextOptions<EventManagerContext> options)
             : base(options)
         {
         }
 
-        // Represents Events table in database
         public DbSet<Event> Events => Set<Event>();
-
-        // Represents Attendees table in database
         public DbSet<Attendee> Attendees => Set<Attendee>();
     }
 }

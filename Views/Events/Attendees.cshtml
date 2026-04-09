@@ -1,36 +1,45 @@
-﻿@model Assignment1_EventSignup.Models.Event  // This view uses Event model
+﻿@model Assignment1_EventSignup.Models.Event
 
 @{
-    ViewData["Title"] = "Manage Attendees";  // Set page title
+    ViewData["Title"] = "Manage Attendees";
 }
 
-<h1>Manage Attendees - @Model.Title</h1>  // Display page heading with event title
+<h1>Manage Attendees - @Model.Title</h1>
 
 <p>
-    <a class="btn btn-primary" asp-action="CreateAttendee" asp-route-eventId="@Model.Id">Add Attendee</a>  // Button to create new attendee (passes eventId)
-    <a asp-action="Details" asp-route-id="@Model.Id">Back to Event</a>  // Link to go back to event details page
+    @if (User.IsInRole("Organizer"))
+    {
+        <a class="btn btn-primary" asp-action="CreateAttendee" asp-route-eventId="@Model.Id">Add Attendee</a>
+    }
+
+    <a asp-action="Details" asp-route-id="@Model.Id">Back to Event</a>
 </p>
 
 <table class="table">
-    // Bootstrap styled table
     <thead>
         <tr>
-            <th>Name</th>   // Column for attendee name
-            <th>Email</th>  // Column for attendee email
-            <th></th>       // Column for actions (Edit/Delete)
+            <th>Name</th>
+            <th>Email</th>
+            @if (User.IsInRole("Organizer"))
+            {
+                <th></th>
+            }
         </tr>
     </thead>
     <tbody>
-        @foreach (var attendee in Model.Attendees)  // Loop through all attendees in the event
+        @foreach (var attendee in Model.Attendees)
         {
             <tr>
-                <td>@attendee.Name</td>   // Display attendee name
-                <td>@attendee.Email</td>  // Display attendee email
-                <td>
-                    <a asp-action="EditAttendee" asp-route-eventId="@Model.Id" asp-route-id="@attendee.Id">Edit</a>  // Edit attendee link with eventId and attendee Id
-                    |
-                    <a asp-action="DeleteAttendee" asp-route-eventId="@Model.Id" asp-route-id="@attendee.Id">Delete</a>  // Delete attendee link with eventId and attendee Id
-                </td>
+                <td>@attendee.Name</td>
+                <td>@attendee.Email</td>
+
+                @if (User.IsInRole("Organizer"))
+                {
+                    <td>
+                        <a asp-action="EditAttendee" asp-route-eventId="@Model.Id" asp-route-id="@attendee.Id">Edit</a> |
+                        <a asp-action="DeleteAttendee" asp-route-eventId="@Model.Id" asp-route-id="@attendee.Id">Delete</a>
+                    </td>
+                }
             </tr>
         }
     </tbody>

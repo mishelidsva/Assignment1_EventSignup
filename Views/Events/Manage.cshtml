@@ -1,51 +1,62 @@
-﻿@model Assignment1_EventSignup.Models.Event
+﻿@model Assignment1_EventSignup.Models.Event  // Strongly typed view using Event model
 
 @{
-    ViewData["Title"] = "Manage Attendees";
+    ViewData["Title"] = "Manage Attendees";  // Set page title
+
+    // Get event title from ViewData if available, otherwise use Model.Title
     var eventTitle = ViewData["EventTitle"]?.ToString() ?? Model.Title;
 }
 
-<h1>Manage Attendees – @eventTitle</h1>
+<h1>Manage Attendees – @eventTitle</h1>  // Display heading with event title
 
+// Check if there is a temporary message (like success message)
 @if (TempData["Message"] != null)
 {
     <div class="alert alert-info">@TempData["Message"]</div>
+    // Show message to user
 }
 
 <div class="card p-3" style="max-width: 600px;">
-    <h4>Sign Up for @eventTitle</h4>
+    // Bootstrap card for form
+    <h4>Sign Up for @eventTitle</h4>  // Subheading
 
+    <!-- Form to add new attendee -->
     <form asp-action="Manage" asp-route-id="@Model.Id" method="post">
         <div class="mb-3">
-            <label class="form-label">Name</label>
-            <input name="name" class="form-control" />
+            <label class="form-label">Name</label>  // Label for name
+            <input name="name" class="form-control" />  // Input for name (not using asp-for)
         </div>
 
         <div class="mb-3">
-            <label class="form-label">Email</label>
-            <input name="email" class="form-control" />
+            <label class="form-label">Email</label>  // Label for email
+            <input name="email" class="form-control" />  // Input for email
         </div>
 
+        <!-- Submit button -->
         <button type="submit" class="btn btn-success">Sign Up</button>
+
+        <!-- Back button -->
         <a class="btn btn-secondary" asp-action="Index">Back to Events</a>
     </form>
 </div>
 
-<hr />
+<hr />  // Separator line
 
-<h4>Current Attendees (@Model.Attendees.Count)</h4>
+<h4>Current Attendees (@Model.Attendees.Count)</h4>  // Show number of attendees
 
+// If no attendees exist
 @if (Model.Attendees.Count == 0)
 {
     <p>No attendees yet.</p>
 }
 else
 {
+    <!-- Display list of attendees -->
     <ul class="list-group" style="max-width: 600px;">
-        @foreach (var a in Model.Attendees)
+        @foreach (var a in Model.Attendees)  // Loop through attendees
         {
             <li class="list-group-item">
-                <strong>@a.Name</strong> (@a.Email)
+                <strong>@a.Name</strong> (@a.Email)  // Show name and email
             </li>
         }
     </ul>

@@ -1,0 +1,66 @@
+﻿@model Assignment1_EventSignup.ViewModels.EventCreateEditViewModel  // This view uses EventCreateEditViewModel
+
+@{
+    ViewData["Title"] = "Create Event";  // Set page title
+}
+
+<h1>Create Event</h1>  // Page heading
+
+<!-- Form to create a new event -->
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    
+    <div class="mb-3">
+        <!-- Label for Title -->
+        <label asp-for="Title" class="form-label"></label>
+        
+        <!-- Input field for Title -->
+        <input asp-for="Title" class="form-control" />
+        
+        <!-- Validation message for Title -->
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <!-- Label for Description -->
+        <label asp-for="Description" class="form-label"></label>
+        
+        <!-- Textarea for Description -->
+        <textarea asp-for="Description" class="form-control"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <!-- Label for Date -->
+        <label asp-for="Date" class="form-label"></label>
+        
+        <!-- Input field for Date and Time -->
+        <input asp-for="Date" type="datetime-local" class="form-control" />
+        
+        <!-- Validation message for Date -->
+        <span asp-validation-for="Date" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <!-- Label for Location -->
+        <label asp-for="Location" class="form-label"></label>
+        
+        <!-- Input field for Location -->
+        <input asp-for="Location" class="form-control" />
+        
+        <!-- Validation message for Location -->
+        <span asp-validation-for="Location" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <!-- Label for Banner Image -->
+        <label asp-for="BannerImage" class="form-label">Banner Image</label>
+        
+        <!-- File input to upload image -->
+        <input asp-for="BannerImage" type="file" class="form-control" />
+    </div>
+
+    <!-- Submit button to create event -->
+    <button type="submit" class="btn btn-primary">Create</button>
+    
+    <!-- Link to go back to event list -->
+    <a asp-action="Index">Back to List</a>
+</form>

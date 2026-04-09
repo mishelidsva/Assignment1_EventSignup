@@ -1,0 +1,40 @@
+﻿@model Assignment1_EventSignup.Models.Event
+
+@{
+    ViewData["Title"] = "Event Details";
+}
+
+<h1>@Model.Title</h1>
+
+@if (!string.IsNullOrEmpty(Model.BannerUrl))
+{
+    <p>
+        <img src="@Model.BannerUrl" alt="Banner" style="max-width:600px;" />
+    </p>
+}
+
+<p><strong>Description:</strong> @Model.Description</p>
+<p><strong>Date:</strong> @Model.Date</p>
+<p><strong>Location:</strong> @Model.Location</p>
+
+<h2>Attendees</h2>
+
+@if (Model.Attendees == null || Model.Attendees.Count == 0)
+{
+    <p>No attendees yet.</p>
+}
+else
+{
+    <ul>
+        @foreach (var attendee in Model.Attendees)
+        {
+            <li>@attendee.Name (@attendee.Email)</li>
+        }
+    </ul>
+}
+
+<p>
+    <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Id">Edit Event</a>
+    <a class="btn btn-info" asp-action="Attendees" asp-route-eventId="@Model.Id">Manage Attendees</a>
+    <a asp-action="Index">Back to List</a>
+</p>

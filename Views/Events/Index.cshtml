@@ -1,35 +1,52 @@
-﻿@model List<Assignment1_EventSignup.Models.Event>
+﻿@model List<Assignment1_EventSignup.Models.Event>  // Strongly typed view with list of Event objects
 
 @{
-    ViewData["Title"] = "Event Manager";
+    ViewData["Title"] = "Event Manager";  // Set page title
 }
 
-<h1>Event Manager</h1>
-<p>Select an event to manage attendees.</p>
+<h1>Event Manager</h1>  // Page heading
+
+<p>
+    <!-- Button to navigate to Create Event page -->
+    <a class="btn btn-primary" asp-controller="Events" asp-action="Create">Create New Event</a>
+</p>
 
 <table class="table">
+    // Bootstrap styled table
     <thead>
         <tr>
-            <th>Title</th>
-            <th>Date</th>
-            <th>Location</th>
-            <th></th>
+            <th>Title</th>    // Column for event title
+            <th>Date</th>     // Column for event date
+            <th>Location</th> // Column for event location
+            <th></th>         // Column for action links
         </tr>
     </thead>
     <tbody>
+        <!-- Loop through each event in the model -->
         @foreach (var ev in Model)
         {
             <tr>
+                <!-- Display event title -->
                 <td>@ev.Title</td>
-                <td>@ev.Date.ToString("yyyy-MM-dd")</td>
+
+                <!-- Display formatted date (yyyy-MM-dd HH:mm) -->
+                <td>@ev.Date.ToString("yyyy-MM-dd HH:mm")</td>
+
+                <!-- Display event location -->
                 <td>@ev.Location</td>
+
                 <td>
-                    <a class="btn btn-primary"
-                       asp-controller="Events"
-                       asp-action="Manage"
-                       asp-route-id="@ev.Id">
-                        Manage Attendees
-                    </a>
+                    <!-- Link to view event details -->
+                    <a asp-controller="Events" asp-action="Details" asp-route-id="@ev.Id">Details</a> |
+
+                    <!-- Link to edit event -->
+                    <a asp-controller="Events" asp-action="Edit" asp-route-id="@ev.Id">Edit</a> |
+
+                    <!-- Link to delete event -->
+                    <a asp-controller="Events" asp-action="Delete" asp-route-id="@ev.Id">Delete</a> |
+
+                    <!-- Link to manage attendees for the event -->
+                    <a asp-controller="Events" asp-action="Attendees" asp-route-eventId="@ev.Id">Attendees</a>
                 </td>
             </tr>
         }

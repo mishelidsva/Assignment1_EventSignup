@@ -1,4 +1,5 @@
 using Assignment1_EventSignup.Data;
+using Assignment1_EventSignup.Hubs;
 using Assignment1_EventSignup.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,10 @@ namespace Assignment1_EventSignup
             builder.Services.AddControllersWithViews();
 
             builder.Services.AddDbContext<EventManagerContext>(options =>
-                options.UseSqlServer(builder.Configuration.GetConnectionString("EventManagerContext")));
+                options.UseSqlServer(
+                    builder.Configuration.GetConnectionString("EventManagerContext"),
+                    sqlOptions => sqlOptions.EnableRetryOnFailure()
+                ));
 
             builder.Services.AddDefaultIdentity<IdentityUser>(options =>
             {
@@ -24,6 +28,7 @@ namespace Assignment1_EventSignup
             .AddEntityFrameworkStores<EventManagerContext>();
 
             builder.Services.AddScoped<BlobService>();
+            builder.Services.AddSignalR();
 
             var app = builder.Build();
 
@@ -49,6 +54,8 @@ namespace Assignment1_EventSignup
             app.MapControllerRoute(
                 name: "default",
                 pattern: "{controller=Home}/{action=Index}/{id?}");
+
+            app.MapHub<EventHub>("/eventHub");
 
             app.MapRazorPages();
 

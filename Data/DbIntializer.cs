@@ -1,6 +1,7 @@
 ﻿using Assignment1_EventSignup.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace Assignment1_EventSignup.Data
 {
@@ -15,6 +16,11 @@ namespace Assignment1_EventSignup.Data
 
             SeedRolesAndUsers(serviceProvider).Wait();
 
+            var userManager = serviceProvider.GetRequiredService<UserManager<IdentityUser>>();
+
+            var organizer = userManager.FindByEmailAsync("organizer@test.com").Result;
+            var attendeeUser = userManager.FindByEmailAsync("attendee@test.com").Result;
+
             if (!context.Events.Any())
             {
                 var events = new List<Event>
@@ -26,10 +32,20 @@ namespace Assignment1_EventSignup.Data
                         Date = new DateTime(2026, 3, 17, 5, 56, 0),
                         Location = "Algonquin College - T Building",
                         BannerUrl = "",
+                        OrganizerUserId = organizer?.Id,
                         Attendees = new List<Attendee>
                         {
-                            new Attendee { Name = "Alice Smith", Email = "alice@example.com" },
-                            new Attendee { Name = "Bob Jones", Email = "bob@example.com" }
+                            new Attendee
+                            {
+                                Name = "Alice Smith",
+                                Email = "alice@example.com"
+                            },
+                            new Attendee
+                            {
+                                Name = attendeeUser?.Email ?? "attendee@test.com",
+                                Email = attendeeUser?.Email ?? "attendee@test.com",
+                                UserId = attendeeUser?.Id
+                            }
                         }
                     },
                     new Event
@@ -39,10 +55,14 @@ namespace Assignment1_EventSignup.Data
                         Date = new DateTime(2026, 3, 27, 5, 56, 0),
                         Location = "Ottawa Convention Centre",
                         BannerUrl = "",
+                        OrganizerUserId = organizer?.Id,
                         Attendees = new List<Attendee>
                         {
-                            new Attendee { Name = "Carol Lee", Email = "carol@example.com" },
-                            new Attendee { Name = "David Kim", Email = "david@example.com" }
+                            new Attendee
+                            {
+                                Name = "Carol Lee",
+                                Email = "carol@example.com"
+                            }
                         }
                     },
                     new Event
@@ -52,11 +72,8 @@ namespace Assignment1_EventSignup.Data
                         Date = new DateTime(2026, 4, 6, 5, 56, 0),
                         Location = "Online",
                         BannerUrl = "",
-                        Attendees = new List<Attendee>
-                        {
-                            new Attendee { Name = "Emma Brown", Email = "emma@example.com" },
-                            new Attendee { Name = "Frank White", Email = "frank@example.com" }
-                        }
+                        OrganizerUserId = organizer?.Id,
+                        Attendees = new List<Attendee>()
                     }
                 };
 
@@ -100,12 +117,9 @@ namespace Assignment1_EventSignup.Data
                     await userManager.AddToRoleAsync(organizerUser, "Organizer");
                 }
             }
-            else
+            else if (!await userManager.IsInRoleAsync(organizerUser, "Organizer"))
             {
-                if (!await userManager.IsInRoleAsync(organizerUser, "Organizer"))
-                {
-                    await userManager.AddToRoleAsync(organizerUser, "Organizer");
-                }
+                await userManager.AddToRoleAsync(organizerUser, "Organizer");
             }
 
             var attendeeUser = await userManager.FindByEmailAsync(attendeeEmail);
@@ -124,12 +138,9 @@ namespace Assignment1_EventSignup.Data
                     await userManager.AddToRoleAsync(attendeeUser, "Attendee");
                 }
             }
-            else
+            else if (!await userManager.IsInRoleAsync(attendeeUser, "Attendee"))
             {
-                if (!await userManager.IsInRoleAsync(attendeeUser, "Attendee"))
-                {
-                    await userManager.AddToRoleAsync(attendeeUser, "Attendee");
-                }
+                await userManager.AddToRoleAsync(attendeeUser, "Attendee");
             }
         }
     }

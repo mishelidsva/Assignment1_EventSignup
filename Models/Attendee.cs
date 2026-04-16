@@ -1,21 +1,23 @@
-﻿using System.ComponentModel.DataAnnotations;  // Provides validation attributes like [Key], [Required], etc.
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace Assignment1_EventSignup.Models
 {
-    public class Attendee  // Model class representing an attendee
+    public class Attendee
     {
-        [Key]  // Marks this property as the primary key
-        public string Id { get; set; } = Guid.NewGuid().ToString();  // Unique ID generated automatically
+        [Key]
+        public string Id { get; set; } = Guid.NewGuid().ToString();
 
-        [Required]  // Field is mandatory
-        public string Name { get; set; } = "";  // Attendee name
+        [Required]
+        public string Name { get; set; } = "";
 
-        [Required]  // Field is mandatory
-        [EmailAddress]  // Validates that input is a proper email format
-        public string Email { get; set; } = "";  // Attendee email
+        [Required]
+        [EmailAddress]
+        public string Email { get; set; } = "";
 
-        public int EventId { get; set; }  // Foreign key referencing Event
+        public string? UserId { get; set; }
 
-        public Event? Event { get; set; }  // Navigation property (links to Event object)
+        public int EventId { get; set; }
+
+        public Event? Event { get; set; }
     }
 }

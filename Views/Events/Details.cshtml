@@ -2,9 +2,17 @@
 
 @{
     ViewData["Title"] = "Event Details";
+    bool isRegistered = ViewBag.IsRegistered != null && (bool)ViewBag.IsRegistered;
 }
 
 <h1>@Model.Title</h1>
+
+@if (TempData["Message"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Message"]
+    </div>
+}
 
 @if (!string.IsNullOrEmpty(Model.BannerUrl))
 {
@@ -17,24 +25,119 @@
 <p><strong>Date:</strong> @Model.Date</p>
 <p><strong>Location:</strong> @Model.Location</p>
 
-<h2>Attendees</h2>
+@if (User.Identity != null && User.Identity.IsAuthenticated)
+{
+    <h2>Attendees</h2>
 
-@if (Model.Attendees == null || Model.Attendees.Count == 0)
-{
-    <p>No attendees yet.</p>
+    <p>
+        <strong>Attendee Count:</strong>
+        <span id="attendeeCount">@Model.Attendees.Count</span>
+    </p>
+
+    @if (Model.Attendees == null || Model.Attendees.Count == 0)
+    {
+        <p id="noAttendeesMessage">No attendees yet.</p>
+        <ul id="attendeeList"></ul>
+    }
+    else
+    {
+        <p id="noAttendeesMessage" style="display:none;">No attendees yet.</p>
+        <ul id="attendeeList">
+            @foreach (var attendee in Model.Attendees)
+            {
+                <li>@attendee.Name (@attendee.Email)</li>
+            }
+        </ul>
+    }
 }
-else
+
+@if (User.IsInRole("Attendee"))
 {
-    <ul>
-        @foreach (var attendee in Model.Attendees)
+    <p>
+        @if (!isRegistered)
         {
-            <li>@attendee.Name (@attendee.Email)</li>
+            <a class="btn btn-primary"
+                   asp-controller="Events"
+                   asp-action="Register"
+                   asp-route-id="@Model.Id">
+                Register for Event
+            </a>
         }
-    </ul>
+        else
+        {
+            <form asp-controller="Events"
+                  asp-action="Unregister"
+                  asp-route-id="@Model.Id"
+                  method="post"
+                  style="display:inline;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-danger">
+                    Unregister
+                </button>
+            </form>
+
+            <span class="text-success ms-2">You are already registered for this event.</span>
+        }
+    </p>
 }
+
+<div id="organizerNotification" class="alert alert-info" style="display:none;"></div>
 
 <p>
-    <a class="btn btn-secondary" asp-action="Edit" asp-route-id="@Model.Id">Edit Event</a>
-    <a class="btn btn-info" asp-action="Attendees" asp-route-eventId="@Model.Id">Manage Attendees</a>
     <a asp-action="Index">Back to List</a>
 </p>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+
+    <script>
+        const eventId = @Model.Id;
+
+        const connection = new signalR.HubConnectionBuilder()
+        .withUrl("/eventHub")
+        .build();
+
+        connection.on("AttendeeUpdated", function (count, attendees) {
+        const attendeeCount = document.getElementById("attendeeCount");
+        const attendeeList = document.getElementById("attendeeList");
+        const noAttendeesMessage = document.getElementById("noAttendeesMessage");
+
+        attendeeCount.textContent = count;
+        attendeeList.innerHTML = "";
+
+        if (count === 0) {
+        noAttendeesMessage.style.display = "block";
+        } else {
+        noAttendeesMessage.style.display = "none";
+
+        attendees.forEach(function (attendee) {
+        const li = document.createElement("li");
+        li.textContent = `${attendee.name} (${attendee.email})`;
+        attendeeList.appendChild(li);
+        });
+        }
+        });
+
+        connection.on("OrganizerNotification", function (message) {
+        const notification = document.getElementById("organizerNotification");
+        notification.textContent = message;
+        notification.style.display = "block";
+
+        setTimeout(function () {
+        notification.style.display = "none";
+        }, 5000);
+        });
+
+        connection.start()
+        .then(function () {
+        connection.invoke("JoinEventGroup", eventId);
+        })
+        .catch(function (err) {
+        console.error(err.toString());
+        });
+
+        window.addEventListener("beforeunload", function () {
+        connection.invoke("LeaveEventGroup", eventId);
+        });
+    </script>
+}
